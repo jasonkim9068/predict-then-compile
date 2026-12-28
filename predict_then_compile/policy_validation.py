@@ -16,7 +16,7 @@ its author wrote:
 * a misspelled key at the top level (``priorty``) or in a rule (``serverity``),
   which silently drops the setting: the stated priority is replaced by the
   built-in order, or a rule loses its severity condition and fires at every level;
-* duplicate rule ids, which make audit trails ambiguous;
+* a non-string policy id or duplicate rule ids, which make audit trails ambiguous;
 * unknown speech acts in the speech-act gate;
 * a ``residual_min_severity`` that is not an integer from 1 to 5, which crashes
   or silently changes when the speech-act gate lets a refusal through.
@@ -85,6 +85,11 @@ def strict_problems(policy: dict[str, Any]) -> list[str]:
                 f"unknown top-level key {key!r} (misspelled? known keys: "
                 f"{', '.join(sorted(ALLOWED_TOP_LEVEL_KEYS))})"
             )
+    policy_id = policy.get("policy_id")
+    if policy_id is not None and not isinstance(policy_id, str):
+        problems.append(
+            f"'policy_id' must be a string, got {type(policy_id).__name__} {policy_id!r}"
+        )
     gate = policy.get("speech_act_gate") or {}
     if isinstance(gate, dict):
         for key in gate:

@@ -4,6 +4,10 @@ All notable changes to this project are documented in this file.
 
 ## [Unreleased]
 
+- Strict validation rejects present, non-null, non-string `policy_id` values
+  instead of silently coercing them into audit names. Missing, null and empty
+  string IDs still mean "unnamed"; `strict=False` is unchanged (#100).
+
 - Show `predict-then-compile diff` in the README policy diff examples (#82).
 - Reject duplicate JSON keys, missing required fields and unknown fields in GitHub Action records (#77).
 - Expose `predict-then-compile diff` as a CLI subcommand alongside `predict-then-compile-diff` (#75).

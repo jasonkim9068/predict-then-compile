@@ -179,3 +179,12 @@ def test_validate_policy_reports_duplicate_keys_over_stdio():
     _, out = _call("validate_policy", {"policy_yaml": "policy_id: first\npolicy_id: last\nrules: []\n"})
     assert out["valid"] is False
     assert any("duplicate key" in problem and "policy_id" in problem for problem in out["problems"])
+
+
+def test_validate_policy_rejects_non_string_policy_id():
+    _, out = _call(
+        "validate_policy", {"policy_yaml": "policy_id: [payments]\nrules: []\n"},
+    )
+    assert out["valid"] is False
+    assert len(out["problems"]) == 1
+    assert "'policy_id' must be a string" in out["problems"][0]

@@ -352,3 +352,43 @@ def test_cli_bad_rule_id_exits_2_without_traceback(tmp_path, capsys):
     captured = capsys.readouterr()
     assert "'id' must be a string" in captured.err
     assert "Traceback" not in captured.err
+
+
+@pytest.mark.parametrize("bad_id", [["payments"], [], {"a": 1}, {}, 2, 0, 1.5, True, False])
+def test_non_string_policy_id_is_a_strict_problem(tmp_path, capsys, bad_id):
+    path = tmp_path / "policy.yaml"
+    path.write_text(yaml.safe_dump({"policy_id": bad_id, "rules": []}), encoding="utf-8")
+    with pytest.raises(ValueError, match="'policy_id' must be a string"):
+        PolicyCompiler.from_file(path)
+
+    legacy_id = str(bad_id or "unnamed")
+    assert PolicyCompiler.from_file(path, strict=False).policy_id == legacy_id
+
+    args = ["--policy", str(path), "--severity", "3", "--domains", FIN, "--json"]
+    assert cli_main(args) == 2
+    captured = capsys.readouterr()
+    assert captured.err.startswith("error: ")
+    assert "'policy_id' must be a string" in captured.err
+    assert captured.out == ""
+    assert cli_main(args + ["--no-strict"]) == 0
+    assert json.loads(capsys.readouterr().out)["policy_id"] == legacy_id
+
+
+@pytest.mark.parametrize("policy,expected", [
+    ({"policy_id": "payments"}, "payments"),
+    ({"policy_id": ""}, "unnamed"),
+    ({"policy_id": None}, "unnamed"),
+    ({}, "unnamed"),
+])
+def test_valid_or_omitted_policy_id(policy, expected):
+    assert PolicyCompiler(policy).policy_id == expected
+    assert PolicyCompiler(policy, strict=False).policy_id == expected
+
+
+def test_bad_policy_id_reported_with_other_problems():
+    with pytest.raises(ValueError) as info:
+        PolicyCompiler({"policy_id": ["payments"], "priorty": [], "rules": []})
+    message = str(info.value)
+    assert "'policy_id' must be a string" in message
+    assert "unknown top-level key 'priorty'" in message
+    assert "(2 problems)" in message
